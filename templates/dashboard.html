@@ -454,10 +454,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const errorData = await response.json();
         const detail = errorData.detail;
 
-        const errorMessage =
-          typeof detail === 'string'
-          ? detail
-          : detail?.message || detail?.error || JSON.stringify(detail);
+        let errorMessage;
+
+        if (typeof detail === 'string') {
+          errorMessage = detail;
+        } else if (Array.isArray(detail)) {
+          errorMessage = detail.map(item => item.msg).filter(Boolean).join(', ');
+        } else if (detail && typeof detail === 'object') {
+          errorMessage = detail.message || detail.error || JSON.stringify(detail);
+        } else {
+          errorMessage = 'An unknown error occurred';
+        }
 
         throw new Error(errorMessage || 'Failed to create calculation');
       }

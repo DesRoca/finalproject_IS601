@@ -251,7 +251,19 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.detail || 'Registration failed');
+                const detail = data.detail;
+
+              let errorMessage;
+
+              if (typeof detail === 'string') {
+                errorMessage = detail;
+              } else if (Array.isArray(detail)) {
+                errorMessage = detail.map(item => item.msg).filter(Boolean).join(', ');
+              } else if (detail && typeof detail === 'object') {
+                errorMessage = detail.message || detail.error || JSON.stringify(detail);
+              } 
+
+              throw new Error(errorMessage || 'Registration failed');
             }
 
             // Show success message
