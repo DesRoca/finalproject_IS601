@@ -70,6 +70,10 @@ jobs:
       
       - name: Build image
         run: docker build -t app:test .
+
+      - name: Check setuptools version
+        run: |
+          docker run --rm --entrypoint python app:test -m pip show setuptools
       
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
