@@ -452,7 +452,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to create calculation');
+        const detail = errorData.detail;
+
+        const errorMessage =
+          typeof detail === 'string'
+          ? detail
+          : detail?.message || detail?.error || JSON.stringify(detail);
+
+        throw new Error(errorMessage || 'Failed to create calculation');
       }
       
       // Get the created calculation data
