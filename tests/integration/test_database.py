@@ -53,3 +53,17 @@ def test_get_sessionmaker(mock_settings):
     engine = database.get_engine()
     SessionLocal = database.get_sessionmaker(engine)
     assert isinstance(SessionLocal, sessionmaker)
+
+def test_get_db(mock_settings):
+    """Test that get_db yields a session and closes it afterward."""
+    database = reload_database_module()
+    mock_db = MagicMock()
+
+    with patch.object(database, "SessionLocal", return_value=mock_db):
+        db_generator = database.get_db()
+
+        assert next(db_generator) is mock_db
+
+        db_generator.close()
+
+        mock_db.close.assert_called_once()
