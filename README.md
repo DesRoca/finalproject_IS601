@@ -1,264 +1,91 @@
-# 📦 Project Setup
+# IS601 Module 14: Assignment-Complete BREAD Functionality for Calculations
 
----
+## Objective
+Implement BREAD (Browse, Read, Edit, Add, Delete) endpoints for calculations. The goal is to handle calculation data (such as operations and operands) for a user, ensuring proper backend and front-end functionality, with testing and CI/CD integration.
 
-# 🧩 1. Install Homebrew (Mac Only)
+## My Github Repository
+https://github.com/DesRoca/module14_assignment
 
-> Skip this step if you're on Windows.
+## My Github Actions Workflow
+https://github.com/DesRoca/module14_assignment/actions
 
-Homebrew is a package manager for macOS.  
-You’ll use it to easily install Git, Python, Docker, etc.
+## My DockerHub Image
+https://hub.docker.com/r/desroca/601_module9
 
-**Install Homebrew:**
+# Instructions
+
+## Running the Application Locally
+
+### Prerequisites
+- Python 3.12
+- PostgreSQL
+- Docker Desktop
+- Git
+
+1. Clone the repository
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+git clone https://github.com/DesRoca/module14_assignment.git
+cd module14_assignment
 ```
 
-**Verify Homebrew:**
+2. Create and activate a virtual environment
 
 ```bash
-brew --version
+python3.12 -m venv venv
+source venv/bin/activate
 ```
 
-If you see a version number, you're good to go.
-
----
-
-# 🧩 2. Install and Configure Git
-
-## Install Git
-
-- **MacOS (using Homebrew)**
+3. Install dependencies
 
 ```bash
-brew install git
-```
-
-- **Windows**
-
-Download and install [Git for Windows](https://git-scm.com/download/win).  
-Accept the default options during installation.
-
-**Verify Git:**
-
-```bash
-git --version
-```
-
----
-
-## Configure Git Globals
-
-Set your name and email so Git tracks your commits properly:
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "your_email@example.com"
-```
-
-Confirm the settings:
-
-```bash
-git config --list
-```
-
----
-
-## Generate SSH Keys and Connect to GitHub
-
-> Only do this once per machine.
-
-1. Generate a new SSH key:
-
-```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"
-```
-
-(Press Enter at all prompts.)
-
-2. Start the SSH agent:
-
-```bash
-eval "$(ssh-agent -s)"
-```
-
-3. Add the SSH private key to the agent:
-
-```bash
-ssh-add ~/.ssh/id_ed25519
-```
-
-4. Copy your SSH public key:
-
-- **Mac/Linux:**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | pbcopy
-```
-
-- **Windows (Git Bash):**
-
-```bash
-cat ~/.ssh/id_ed25519.pub | clip
-```
-
-5. Add the key to your GitHub account:
-   - Go to [GitHub SSH Settings](https://github.com/settings/keys)
-   - Click **New SSH Key**, paste the key, save.
-
-6. Test the connection:
-
-```bash
-ssh -T git@github.com
-```
-
-You should see a success message.
-
----
-
-# 🧩 3. Clone the Repository
-
-Now you can safely clone the course project:
-
-```bash
-git clone <repository-url>
-cd <repository-directory>
-```
-
----
-
-# 🛠️ 4. Install Python 3.10+
-
-## Install Python
-
-- **MacOS (Homebrew)**
-
-```bash
-brew install python
-```
-
-- **Windows**
-
-Download and install [Python for Windows](https://www.python.org/downloads/).  
-✅ Make sure you **check the box** `Add Python to PATH` during setup.
-
-**Verify Python:**
-
-```bash
-python3 --version
-```
-or
-```bash
-python --version
-```
-
----
-
-## Create and Activate a Virtual Environment
-
-(Optional but recommended)
-
-```bash
-python3 -m venv venv
-source venv/bin/activate   # Mac/Linux
-venv\Scripts\activate.bat  # Windows
-```
-
-### Install Required Packages
-
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
----
+4. Configure the database
 
-# 🐳 5. (Optional) Docker Setup
+Configure the PostgreSQL connection using the `DATABASE_URL` environment variable. Make sure PostgreSQL is running and the appropriate database has been created.
 
-> Skip if Docker isn't used in this module.
-
-## Install Docker
-
-- [Install Docker Desktop for Mac](https://www.docker.com/products/docker-desktop/)
-- [Install Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/)
-
-## Build Docker Image
+5. Run the application
 
 ```bash
-docker build -t <image-name> .
+uvicorn app.main:app --reload
 ```
 
-## Run Docker Container
+The application will be available at:
+- Front-End: http://localhost:8000
+- Swagger UI: http://localhost:8000/docs
+
+## Running Tests Locally
+
+Run the complete test suite:
 
 ```bash
-docker run -it --rm <image-name>
+pytest
 ```
 
----
-
-# 🚀 6. Running the Project
-
-- **Without Docker**:
+Run tests with coverage:
 
 ```bash
-python main.py
+pytest --cov=app --cov-report=term-missing
 ```
 
-(or update this if the main script is different.)
+### Playwright End-to-End Tests
 
-- **With Docker**:
+Run the Playwright calculation tests:
 
 ```bash
-docker run -it --rm <image-name>
+pytest tests/e2e/test_playwright_calculator.py -v
 ```
 
----
+## Docker Hub
 
-# 📝 7. Submission Instructions
+### Docker Hub Repository:
+https://hub.docker.com/r/desroca/601_module9
 
-After finishing your work:
+Pull the latest image using:
 
 ```bash
-git add .
-git commit -m "Complete Module X"
-git push origin main
+docker pull desroca/601_module9:latest
 ```
-
-Then submit the GitHub repository link as instructed.
-
----
-
-# 🔥 Useful Commands Cheat Sheet
-
-| Action                         | Command                                          |
-| ------------------------------- | ------------------------------------------------ |
-| Install Homebrew (Mac)          | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` |
-| Install Git                     | `brew install git` or Git for Windows installer |
-| Configure Git Global Username  | `git config --global user.name "Your Name"`      |
-| Configure Git Global Email     | `git config --global user.email "you@example.com"` |
-| Clone Repository                | `git clone <repo-url>`                          |
-| Create Virtual Environment     | `python3 -m venv venv`                           |
-| Activate Virtual Environment   | `source venv/bin/activate` / `venv\Scripts\activate.bat` |
-| Install Python Packages        | `pip install -r requirements.txt`               |
-| Build Docker Image              | `docker build -t <image-name> .`                |
-| Run Docker Container            | `docker run -it --rm <image-name>`               |
-| Push Code to GitHub             | `git add . && git commit -m "message" && git push` |
-
----
-
-# 📋 Notes
-
-- Install **Homebrew** first on Mac.
-- Install and configure **Git** and **SSH** before cloning.
-- Use **Python 3.10+** and **virtual environments** for Python projects.
-- **Docker** is optional depending on the project.
-
----
-
-# 📎 Quick Links
-
-- [Homebrew](https://brew.sh/)
-- [Git Downloads](https://git-scm.com/downloads)
-- [Python Downloads](https://www.python.org/downloads/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [GitHub SSH Setup Guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh)
