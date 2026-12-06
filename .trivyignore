@@ -1,0 +1,2 @@
+# False positive: Trivy reports stale setuptools 70.3.0 SBOM data; installed version verified as 84.2.1.
+CVE-2025-47273
