@@ -58,19 +58,52 @@
           </a>
         </div>
   
-        <!-- Right side: user greeting & logout -->
+        <!-- Right side: user account menu -->
         <div class="flex items-center space-x-4">
-          <span id="layoutUserWelcome" class="text-sm font-medium text-white hidden md:block"></span>
-          <button
-            id="layoutLogoutBtn"
-            class="px-4 py-2 rounded-md text-white bg-red-600 hover:bg-red-700 transition-colors duration-200 
-                  font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 flex items-center"
-          >
-            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-            </svg>
-            <span class="hidden sm:inline">Logout</span>
-          </button>
+
+          <div id="layoutAccountMenu" class="relative hidden">
+
+            <button
+              id="layoutAccountBtn"
+              type="button"
+              class="flex items-center space-x-2 px-3 py-2 rounded-md text-white
+                    hover:bg-blue-800 transition-colors duration-200
+                    focus:outline-none focus:ring-2 focus:ring-white"
+              aria-expanded="false"
+              aria-haspopup="true"
+            >
+              <span id="layoutUserWelcome" class="text-sm font-medium"></span>
+
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="2" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </button>
+
+            <div
+              id="layoutAccountDropdown"
+              class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md
+                shadow-lg border border-gray-200 z-50"
+            >
+              <a
+                href="/profile"
+                class="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                View Profile
+              </a>
+
+              <button
+                id="layoutLogoutBtn"
+                type="button"
+                class="block w-full text-left px-4 py-3 text-sm text-red-600
+                      hover:bg-gray-100 border-t border-gray-200"
+              >
+                Logout
+              </button>
+            </div>
+
+          </div>
+
         </div>
       </div>
     </div>
@@ -123,15 +156,45 @@
     }
 
     // Set user welcome message if logged in
+    // Set up user account dropdown if logged in
+    const accountMenu = document.getElementById('layoutAccountMenu');
+    const accountButton = document.getElementById('layoutAccountBtn');
+    const accountDropdown = document.getElementById('layoutAccountDropdown');
     const welcomeElement = document.getElementById('layoutUserWelcome');
-    if (welcomeElement) {
-      const username = localStorage.getItem('username');
-      if (username) {
-        welcomeElement.textContent = `Welcome, ${username}!`;
-        welcomeElement.classList.remove('hidden');
-      } else {
-        welcomeElement.classList.add('hidden');
-      }
+
+    const token = localStorage.getItem('access_token');
+    const username = localStorage.getItem('username');
+
+    // Only display the account menu for authenticated users
+    if (accountMenu && token && username) {
+      accountMenu.classList.remove('hidden');
+      welcomeElement.textContent = `Welcome, ${username}!`;
+    }
+
+    // Toggle dropdown when welcome message is clicked
+    if (accountButton && accountDropdown) {
+      accountButton.addEventListener('click', function() {
+        const isOpen = !accountDropdown.classList.contains('hidden');
+
+        accountDropdown.classList.toggle('hidden');
+        accountButton.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      // Close dropdown when clicking outside
+      document.addEventListener('click', function(event) {
+        if (!accountMenu.contains(event.target)) {
+          accountDropdown.classList.add('hidden');
+          accountButton.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Close dropdown with Escape key
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+          accountDropdown.classList.add('hidden');
+          accountButton.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
 
     // Logout button logic

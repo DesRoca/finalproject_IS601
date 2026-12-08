@@ -37,7 +37,7 @@ from app.models.calculation import Calculation  # Database model for calculation
 from app.models.user import User  # Database model for users
 from app.schemas.calculation import CalculationBase, CalculationResponse, CalculationUpdate  # API request/response schemas
 from app.schemas.token import TokenResponse  # API token schema
-from app.schemas.user import UserCreate, UserResponse, UserLogin  # User schemas
+from app.schemas.user import UserCreate, UserResponse, UserLogin, PasswordUpdate  # User schemas
 from app.database import Base, get_db, engine  # Database connection
 
 
@@ -140,6 +140,17 @@ def dashboard_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
+        context={}
+    )
+
+@app.get("/profile", response_class=HTMLResponse, tags=["web"])
+def profile_page(request: Request):
+    """
+    Profile page displaying the authenticated user's account information.
+    """
+    return templates.TemplateResponse(
+        request=request,
+        name="profile.html",
         context={}
     )
 
@@ -277,6 +288,50 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
         "access_token": auth_result["access_token"],
         "token_type": "bearer"
     }
+
+@app.get("/auth/me", response_model=UserResponse, tags=["auth"])
+def get_my_profile(
+    current_user: UserResponse = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Retrieve the authenticated user's actual profile information.
+    """
+    user = db.query(User).filter(User.id == current_user.id).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    return user
+
+@app.patch("/auth/password", tags=["auth"])
+def change_password(
+    password_data: PasswordUpdate,
+    current_user=Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    """Change the authenticated user's password."""
+    user = db.query(User).filter(User.id == current_user.id).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    if not user.verify_password(password_data.current_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+
+    user.password = User.hash_password(password_data.new_password)
+    db.commit()
+
+    return {"message": "Password changed successfully"}
 
 
 # ------------------------------------------------------------------------------
