@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.user import UserCreate, PasswordUpdate
+from app.schemas.user import UserCreate, PasswordUpdate, UserUpdate
 
 
 def valid_user_data():
@@ -57,3 +57,23 @@ def test_password_update_same_password():
             new_password="SamePass123!",
             confirm_new_password="SamePass123!",
         )
+
+
+def test_user_update_accepts_username_and_email():
+    update = UserUpdate(
+        username="newusername",
+        email="new.email@example.com",
+    )
+
+    assert update.username == "newusername"
+    assert update.email == "new.email@example.com"
+
+
+def test_user_update_rejects_short_username():
+    with pytest.raises(ValidationError):
+        UserUpdate(username="ab")
+
+
+def test_user_update_rejects_invalid_email():
+    with pytest.raises(ValidationError):
+        UserUpdate(email="not-an-email")

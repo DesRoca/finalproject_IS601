@@ -676,3 +676,198 @@ def test_update_calculation_not_found(authenticated_client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Calculation not found."
+
+def test_update_my_profile(authenticated_client):
+    user_data = {
+        "first_name": "Profile",
+        "last_name": "Test",
+        "email": "profile.update@example.com",
+        "username": "profileupdate",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    registration = authenticated_client.post(
+        "/auth/register",
+        json=user_data,
+    )
+    assert registration.status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    response = authenticated_client.patch(
+        "/auth/profile",
+        json={
+            "username": "profileupdated",
+            "email": "profile.updated@example.com",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["username"] == "profileupdated"
+    assert response.json()["email"] == "profile.updated@example.com"
+
+    profile_response = authenticated_client.get(
+        "/auth/me",
+        headers=headers,
+    )
+
+    assert profile_response.status_code == 200
+    assert profile_response.json()["username"] == "profileupdated"
+    assert profile_response.json()["email"] == "profile.updated@example.com"
+
+def test_update_my_profile_rejects_duplicate_username(authenticated_client):
+    first_user = {
+        "first_name": "First",
+        "last_name": "User",
+        "email": "first.profile@example.com",
+        "username": "firstprofile",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    second_user = {
+        "first_name": "Second",
+        "last_name": "User",
+        "email": "second.profile@example.com",
+        "username": "secondprofile",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    assert authenticated_client.post(
+        "/auth/register", json=first_user
+    ).status_code == 201
+
+    assert authenticated_client.post(
+        "/auth/register", json=second_user
+    ).status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": first_user["username"],
+            "password": first_user["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    response = authenticated_client.patch(
+        "/auth/profile",
+        json={"username": second_user["username"]},
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Username is already taken"
+
+def test_update_my_profile_rejects_duplicate_email(authenticated_client):
+    first_user = {
+        "first_name": "First",
+        "last_name": "User",
+        "email": "first.email@example.com",
+        "username": "firstemailuser",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    second_user = {
+        "first_name": "Second",
+        "last_name": "User",
+        "email": "second.email@example.com",
+        "username": "secondemailuser",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    assert authenticated_client.post(
+        "/auth/register", json=first_user
+    ).status_code == 201
+
+    assert authenticated_client.post(
+        "/auth/register", json=second_user
+    ).status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": first_user["username"],
+            "password": first_user["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    response = authenticated_client.patch(
+        "/auth/profile",
+        json={"email": second_user["email"]},
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Email is already registered"
+
+def test_update_my_profile_requires_authentication(client):
+    response = client.patch(
+        "/auth/profile",
+        json={"username": "unauthorizeduser"},
+    )
+
+    assert response.status_code == 401
+
+def test_update_my_profile_rejects_empty_update(authenticated_client):
+    user_data = {
+        "first_name": "Empty",
+        "last_name": "Update",
+        "email": "empty.update@example.com",
+        "username": "emptyupdate",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    registration = authenticated_client.post(
+        "/auth/register",
+        json=user_data,
+    )
+    assert registration.status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    response = authenticated_client.patch(
+        "/auth/profile",
+        json={},
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "No profile information provided"

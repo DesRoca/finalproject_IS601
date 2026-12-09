@@ -144,3 +144,36 @@ def test_playwright_unauthorized_access(page, fastapi_server):
     response = page.request.get(f"{base_url}/calculations")
 
     assert response.status == 401
+
+
+def test_playwright_edit_profile(page, fastapi_server):
+    """Verify a user can edit their username and email from the profile page."""
+    base_url = fastapi_server.rstrip("/")
+
+    user_data = create_test_user(base_url)
+    login_with_browser(page, base_url, user_data)
+
+    page.goto(f"{base_url}/profile")
+
+    # Wait for the profile form to load with the user's current information.
+    expect(page.locator("#editUsername")).to_have_value(user_data["username"])
+    expect(page.locator("#editEmail")).to_have_value(user_data["email"])
+
+    updated_username = f"{user_data['username']}_updated"
+    updated_email = f"updated_{user_data['email']}"
+
+    page.locator("#editUsername").fill(updated_username)
+    page.locator("#editEmail").fill(updated_email)
+    page.locator("#editProfileBtn").click()
+
+    # Verify the displayed profile information updates.
+    expect(page.locator("#profileUsername")).to_have_text(updated_username)
+    expect(page.locator("#profileEmail")).to_have_text(updated_email)
+
+    # Verify the changes persist after refreshing the page.
+    page.reload()
+
+    expect(page.locator("#editUsername")).to_have_value(updated_username)
+    expect(page.locator("#editEmail")).to_have_value(updated_email)
+    expect(page.locator("#profileUsername")).to_have_text(updated_username)
+    expect(page.locator("#profileEmail")).to_have_text(updated_email)
