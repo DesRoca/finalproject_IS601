@@ -177,3 +177,50 @@ def test_playwright_edit_profile(page, fastapi_server):
     expect(page.locator("#editEmail")).to_have_value(updated_email)
     expect(page.locator("#profileUsername")).to_have_text(updated_username)
     expect(page.locator("#profileEmail")).to_have_text(updated_email)
+
+
+def test_playwright_change_password(page, fastapi_server):
+    """Verify a user can change their password and log in with the new password."""
+    base_url = fastapi_server.rstrip("/")
+
+    # Register a new test user.
+    user_data = create_test_user(base_url)
+    original_password = user_data["password"]
+    new_password = "NewSecurePass456!"
+
+    # Log in using the original password.
+    login_with_browser(page, base_url, user_data)
+
+    # Navigate to the profile page.
+    page.goto(f"{base_url}/profile")
+
+    # Fill out the password change form.
+    page.locator("#currentPassword").fill(original_password)
+    page.locator("#newPassword").fill(new_password)
+    page.locator("#confirmNewPassword").fill(new_password)
+
+    page.locator("#changePasswordBtn").click()
+
+    # Verify the password change succeeds.
+    expect(page.get_by_text(
+        "Password changed successfully!",
+        exact=True
+    )).to_be_visible()
+
+    # Log out.
+    page.evaluate("localStorage.clear()")
+    page.goto(f"{base_url}/login")
+
+    # Verify the old password no longer works.
+    page.locator("#username").fill(user_data["username"])
+    page.locator("#password").fill(original_password)
+    page.locator("#loginForm button[type='submit']").click()
+
+    expect(page).to_have_url(f"{base_url}/login")
+
+    # Verify the new password works.
+    page.locator("#username").fill(user_data["username"])
+    page.locator("#password").fill(new_password)
+    page.locator("#loginForm button[type='submit']").click()
+
+    page.wait_for_url("**/dashboard", timeout=10000)

@@ -1,6 +1,7 @@
 import pytest
 import uuid
 
+from datetime import datetime
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from app.database import get_db
@@ -677,6 +678,13 @@ def test_update_calculation_not_found(authenticated_client):
     assert response.status_code == 404
     assert response.json()["detail"] == "Calculation not found."
 
+
+def test_profile_page(client):
+    response = client.get("/profile")
+
+    assert response.status_code == 200
+    assert "profile" in response.text.lower()
+
 def test_update_my_profile(authenticated_client):
     user_data = {
         "first_name": "Profile",
@@ -871,3 +879,258 @@ def test_update_my_profile_rejects_empty_update(authenticated_client):
 
     assert response.status_code == 400
     assert response.json()["detail"] == "No profile information provided"
+
+def test_update_my_profile_user_not_found(authenticated_client, db_session):
+    user_data = {
+        "first_name": "Missing",
+        "last_name": "User",
+        "email": "missing.update@example.com",
+        "username": "missingupdate",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    authenticated_client.post("/auth/register", json=user_data)
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": "missingupdate",
+            "password": "SecurePass123!"
+        }
+    )
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    from app.models.user import User
+
+    user = db_session.query(User).filter(
+        User.username == "missingupdate"
+    ).first()
+
+    db_session.delete(user)
+    db_session.commit()
+
+    response = authenticated_client.patch(
+        "/auth/profile",
+        json={"first_name": "Updated"},
+        headers=headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found"
+
+def test_get_my_profile_user_not_found(authenticated_client, db_session):
+    user_data = {
+        "first_name": "Missing",
+        "last_name": "User",
+        "email": "missing.profile@example.com",
+        "username": "missingprofile",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    authenticated_client.post("/auth/register", json=user_data)
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": "missingprofile",
+            "password": "SecurePass123!"
+        }
+    )
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    from app.models.user import User
+
+    user = db_session.query(User).filter(
+        User.username == "missingprofile"
+    ).first()
+
+    db_session.delete(user)
+    db_session.commit()
+
+    response = authenticated_client.get("/auth/me", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found"
+
+def test_change_password_success(authenticated_client):
+    user_data = {
+        "first_name": "Password",
+        "last_name": "User",
+        "email": "password.change@example.com",
+        "username": "passwordchange",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    registration = authenticated_client.post(
+        "/auth/register",
+        json=user_data,
+    )
+    assert registration.status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    new_password = "NewSecurePass456!"
+
+    response = authenticated_client.patch(
+        "/auth/password",
+        json={
+            "current_password": user_data["password"],
+            "new_password": new_password,
+            "confirm_new_password": new_password,
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Password changed successfully"
+
+    old_password_login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert old_password_login.status_code == 401
+
+    new_password_login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": new_password,
+        },
+    )
+    assert new_password_login.status_code == 200
+
+
+def test_change_password_rejects_incorrect_current_password(
+    authenticated_client,
+):
+    user_data = {
+        "first_name": "Incorrect",
+        "last_name": "Password",
+        "email": "incorrect.password@example.com",
+        "username": "incorrectpassword",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!",
+    }
+
+    registration = authenticated_client.post(
+        "/auth/register",
+        json=user_data,
+    )
+    assert registration.status_code == 201
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert login.status_code == 200
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    response = authenticated_client.patch(
+        "/auth/password",
+        json={
+            "current_password": "WrongPassword123!",
+            "new_password": "NewSecurePass456!",
+            "confirm_new_password": "NewSecurePass456!",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Current password is incorrect"
+
+    original_password_login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": user_data["username"],
+            "password": user_data["password"],
+        },
+    )
+    assert original_password_login.status_code == 200
+
+
+def test_change_password_requires_authentication(client):
+    response = client.patch(
+        "/auth/password",
+        json={
+            "current_password": "SecurePass123!",
+            "new_password": "NewSecurePass456!",
+            "confirm_new_password": "NewSecurePass456!",
+        },
+    )
+
+    assert response.status_code == 401
+
+def test_change_password_user_not_found(authenticated_client, db_session):
+    user_data = {
+        "first_name": "Missing",
+        "last_name": "User",
+        "email": "missing.password@example.com",
+        "username": "missingpassword",
+        "password": "SecurePass123!",
+        "confirm_password": "SecurePass123!"
+    }
+
+    authenticated_client.post("/auth/register", json=user_data)
+
+    login = authenticated_client.post(
+        "/auth/login",
+        json={
+            "username": "missingpassword",
+            "password": "SecurePass123!"
+        }
+    )
+
+    headers = {
+        "Authorization": f"Bearer {login.json()['access_token']}"
+    }
+
+    from app.models.user import User
+
+    user = db_session.query(User).filter(
+        User.username == "missingpassword"
+    ).first()
+
+    db_session.delete(user)
+    db_session.commit()
+
+    response = authenticated_client.patch(
+        "/auth/password",
+        json={
+            "current_password": "SecurePass123!",
+            "new_password": "NewSecurePass456!",
+            "confirm_new_password": "NewSecurePass456!"
+        },
+        headers=headers
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found"
